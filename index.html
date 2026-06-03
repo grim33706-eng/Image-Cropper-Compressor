@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="CropKit"/>
+<meta name="theme-color" content="#0d0d0d"/>
+<meta name="description" content="Professional image cropper and compressor. Works offline."/>
+<title>CropKit — Image Cropper</title>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="icon" href="./icons/icon-192.svg"/>
+<link rel="apple-touch-icon" href="./icons/icon-512.svg"/>
+<link rel="stylesheet" href="./cropper.min.css"/>
+<style>
+/* ── DESIGN SYSTEM ── */
+:root {
+  --bg: #0d0d0d;
+  --surface: #161616;
+  --surface2: #1e1e1e;
+  --border: #2a2a2a;
+  --accent: #f0a500;
+  --accent2: #e05a2b;
+  --green: #22c55e;
+  --red: #ef4444;
+  --text: #f0ede8;
+  --muted: #787878;
+  --r: 10px;
+  --r-lg: 16px;
+  --ff-display: 'Georgia', 'Times New Roman', serif;
+  --ff-body: 'Trebuchet MS', 'Lucida Grande', 'Tahoma', sans-serif;
+  --shadow: 0 4px 24px rgba(0,0,0,0.4);
+  --shadow-accent: 0 4px 20px rgba(240,165,0,0.25);
+}
+*,*::before,*::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: var(--ff-body);
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow-x: hidden;
+}
+
+/* ── TITLEBAR ── */
+.titlebar {
+  height: 56px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 1.5rem;
+  position: sticky; top: 0; z-index: 200;
+  backdrop-filter: blur(12px);
+}
+.logo {
+  display: flex; align-items: center; gap: 11px;
+  text-decoration: none;
+}
+.logo-mark {
+  width: 34px; height: 34px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+.logo-name {
+  font-family: var(--ff-display);
+  font-size: 1.2rem; font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.logo-name em { color: var(--accent); font-style: normal; }
+
+.titlebar-right { display: flex; align-items: center; gap: 10px; }
+.status-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 6px rgba(34,197,94,0.6);
+  animation: pulse 2s infinite;
+}
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50% { opacity: 0.4; }
+}
+.status-label { font-size: 0.72rem; color: var(--muted); letter-spacing: 0.05em; }
+#installBtn {
+  display: none;
+  padding: 0.38rem 0.9rem;
+  background: var(--accent);
+  color: #000;
+  border: none; border-radius: 6px;
+  font-size: 0.78rem; font-weight: 700;
+  cursor: pointer; transition: all 0.18s;
+  letter-spacing: 0.02em;
+}
+#installBtn:hover { background: #ffc107; transform: translateY(-1px); }
+
+/* ── MAIN LAYOUT ── */
+.app { max-width: 960px; margin: 0 auto; padding: 1.75rem 1.25rem 3rem; }
+
+/* ── WELCOME STRIP ── */
+.welcome {
+  background: linear-gradient(135deg, #1a1208 0%, #1a0f08 100%);
+  border: 1px solid rgba(240,165,0,0.2);
+  border-radius: var(--r-lg);
+  padding: 1.5rem 2rem;
+  margin-bottom: 1.75rem;
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; flex-wrap: wrap;
+}
+.welcome h1 {
+  font-family: var(--ff-display);
+  font-size: clamp(1.35rem, 3.5vw, 1.9rem);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.3rem;
+}
+.welcome h1 span { color: var(--accent); }
+.welcome p { font-size: 0.88rem; color: var(--muted); max-width: 460px; line-height: 1.6; }
+.feat-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 0.9rem; }
+.pill {
+  font-size: 0.72rem; font-weight: 600;
+  padding: 3px 10px; border-radius: 20px;
+  background: rgba(240,165,0,0.1);
+  border: 1px solid rgba(240,165,0,0.2);
+  color: var(--accent);
+}
+
+/* ── CARD ── */
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.5rem;
+  margin-bottom: 1.25rem;
+  box-shadow: var(--shadow);
+}
+.card.hidden { display: none; }
+.card.visible { display: block; animation: slideUp 0.35s ease; }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.card-head {
+  display: flex; align-items: center; gap: 10px;
+  font-family: var(--ff-display);
+  font-size: 0.95rem; font-weight: 700;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+}
+.step-num {
+  width: 26px; height: 26px;
+  background: var(--accent); color: #000;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.75rem; font-weight: 800; flex-shrink: 0;
+}
+
+/* ── DROP ZONE ── */
+.drop-zone {
+  border: 2px dashed var(--border);
+  border-radius: var(--r);
+  padding: 2.75rem 1.5rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s;
+  background: var(--surface2);
+  position: relative;
+}
+.drop-zone:hover, .drop-zone.dragover {
+  border-color: var(--accent);
+  background: rgba(240,165,0,0.04);
+}
+.drop-icon { font-size: 2.75rem; margin-bottom: 0.75rem; display: block; opacity: 0.6; }
+.drop-zone h3 { font-family: var(--ff-display); font-size: 1rem; margin-bottom: 0.35rem; color: var(--text); }
+.drop-zone p { font-size: 0.83rem; color: var(--muted); margin-bottom: 1rem; }
+.drop-zone input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.btn-ghost-accent {
+  display: inline-block;
+  border: 1.5px solid var(--accent);
+  color: var(--accent);
+  padding: 0.45rem 1.2rem;
+  border-radius: 6px;
+  font-size: 0.83rem; font-weight: 600;
+  pointer-events: none;
+}
+
+/* ── BUTTONS ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 0.55rem 1.25rem;
+  border-radius: 7px;
+  font-family: var(--ff-body); font-size: 0.85rem; font-weight: 600;
+  cursor: pointer; transition: all 0.18s;
+  border: none; text-decoration: none; white-space: nowrap;
+}
+.btn-accent { background: var(--accent); color: #000; }
+.btn-accent:hover { background: #ffc107; transform: translateY(-1px); box-shadow: var(--shadow-accent); }
+.btn-dark { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
+.btn-dark:hover { background: #2a2a2a; border-color: #3a3a3a; }
+.btn-green { background: var(--green); color: #000; }
+.btn-green:hover { background: #16a34a; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; }
+
+/* ── RATIO BTNS ── */
+.ratio-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 1.1rem; }
+.ratio-btn {
+  padding: 0.36rem 0.8rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+  color: var(--muted);
+}
+.ratio-btn:hover { border-color: var(--accent); color: var(--accent); }
+.ratio-btn.active { background: var(--accent); color: #000; border-color: var(--accent); }
+
+/* ── CROP AREA ── */
+.crop-stage {
+  background: #0a0a0a;
+  border-radius: var(--r);
+  overflow: hidden;
+  max-height: 450px;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 0.85rem;
+  border: 1px solid var(--border);
+}
+.crop-stage img { max-width: 100%; display: block; }
+.crop-info {
+  text-align: center;
+  font-size: 0.8rem; color: var(--muted);
+  margin-bottom: 1rem;
+}
+.crop-info strong { color: var(--text); }
+.crop-bar {
+  display: flex; flex-wrap: wrap; gap: 8px;
+  align-items: center; justify-content: space-between;
+}
+.crop-tools { display: flex; flex-wrap: wrap; gap: 7px; }
+
+/* ── PREVIEW ── */
+.preview-stage {
+  background: var(--surface2);
+  border-radius: var(--r);
+  padding: 1.25rem;
+  text-align: center;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+}
+.preview-stage img {
+  max-width: 100%; max-height: 320px;
+  border-radius: 6px;
+  box-shadow: var(--shadow);
+  display: inline-block;
+}
+.preview-meta {
+  font-size: 0.78rem; color: var(--muted);
+  margin-top: 0.65rem;
+}
+.preview-meta strong { color: var(--text); }
+.preview-actions { display: flex; gap: 9px; flex-wrap: wrap; }
+
+/* ── COMPRESS ── */
+.row-label {
+  font-size: 0.82rem; font-weight: 600; color: var(--muted);
+  margin-bottom: 0.5rem; text-transform: uppercase; letter-spacing: 0.06em;
+}
+.format-row { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: 1.1rem; }
+.fmt-btn {
+  padding: 0.36rem 0.85rem;
+  border-radius: 5px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  font-size: 0.78rem; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+  color: var(--muted);
+}
+.fmt-btn:hover { border-color: var(--accent2); color: var(--accent2); }
+.fmt-btn.active { background: var(--accent2); color: #fff; border-color: var(--accent2); }
+
+.quality-row {
+  display: flex; align-items: center; gap: 12px;
+  margin-bottom: 1.1rem;
+}
+.quality-row label { font-size: 0.85rem; font-weight: 600; white-space: nowrap; }
+input[type=range] {
+  flex: 1; height: 4px; border-radius: 2px;
+  accent-color: var(--accent); cursor: pointer;
+}
+.q-val { font-size: 0.9rem; font-weight: 700; color: var(--accent); min-width: 38px; text-align: right; }
+
+.result-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;
+  margin-top: 1rem;
+}
+@media(max-width:480px) { .result-grid { grid-template-columns: 1fr; } }
+.result-box {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 0.9rem;
+  text-align: center;
+}
+.result-box img { max-width: 100%; max-height: 180px; border-radius: 6px; }
+.r-label {
+  font-size: 0.7rem; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.08em;
+  color: var(--muted); margin-bottom: 0.5rem;
+}
+.r-size { font-size: 0.88rem; font-weight: 700; color: var(--text); margin-top: 0.4rem; }
+.r-delta { font-size: 0.78rem; font-weight: 700; color: var(--green); margin-top: 0.2rem; }
+
+/* ── MODAL ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.8);
+  backdrop-filter: blur(6px);
+  align-items: center; justify-content: center;
+  padding: 1rem;
+}
+.modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-box {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  padding: 1.5rem;
+  width: 100%; max-width: 840px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+  max-height: 92vh; overflow-y: auto;
+  animation: scaleIn 0.25s ease;
+}
+@keyframes scaleIn { from { transform:scale(0.94); opacity:0; } to { transform:scale(1); opacity:1; } }
+.modal-hd {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 1rem; padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border);
+}
+.modal-hd-title { font-family: var(--ff-display); font-size: 1rem; font-weight: 700; }
+.modal-close {
+  width: 30px; height: 30px; border-radius: 50%;
+  background: var(--surface2); border: 1px solid var(--border);
+  color: var(--muted); font-size: 0.9rem;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; transition: all 0.15s;
+}
+.modal-close:hover { background: var(--red); color: #fff; border-color: var(--red); }
+
+/* ── INSTALL GUIDE ── */
+.install-panel {
+  background: linear-gradient(135deg, #0d1a0a, #0a0d1a);
+  border: 1px solid rgba(34,197,94,0.2);
+  border-radius: var(--r-lg);
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 1.25rem;
+  display: none;
+}
+.install-panel.show { display: block; animation: slideUp 0.35s ease; }
+.install-panel h3 { font-family: var(--ff-display); font-size: 0.95rem; color: var(--green); margin-bottom: 0.6rem; }
+.install-steps { font-size: 0.83rem; color: var(--muted); line-height: 2; }
+.install-steps strong { color: var(--text); }
+
+/* ── TOAST ── */
+#toastWrap {
+  position: fixed; bottom: 1.5rem; right: 1.5rem; z-index: 9999;
+  display: flex; flex-direction: column; gap: 8px;
+}
+.toast-msg {
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 0.6rem 1.1rem;
+  border-radius: 8px;
+  font-size: 0.83rem; font-weight: 500;
+  box-shadow: var(--shadow);
+  animation: toastIn 0.25s ease;
+}
+.toast-msg.success { background: rgba(34,197,94,0.15); border-color: rgba(34,197,94,0.3); color: var(--green); }
+.toast-msg.error { background: rgba(239,68,68,0.15); border-color: rgba(239,68,68,0.3); color: var(--red); }
+@keyframes toastIn { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+@keyframes toastOut { from { opacity:1; } to { opacity:0; transform:translateY(8px); } }
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+/* ── RESPONSIVE ── */
+@media(max-width:600px) {
+  .titlebar { padding: 0 1rem; }
+  .app { padding: 1rem 0.85rem 3rem; }
+  .welcome { padding: 1.1rem 1.25rem; }
+  .card { padding: 1.1rem; }
+  .crop-bar { flex-direction: column; align-items: stretch; }
+  .crop-tools { justify-content: center; }
+  .crop-bar > .btn-accent { width: 100%; justify-content: center; }
+  .preview-actions { flex-direction: column; }
+  .preview-actions .btn { justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div id="toastWrap"></div>
+
+<!-- TITLEBAR -->
+<header class="titlebar">
+  <a class="logo" href="#">
+    <div class="logo-mark">✂️</div>
+    <span class="logo-name"><em>Crop</em>Kit</span>
+  </a>
+  <div class="titlebar-right">
+    <div class="status-dot"></div>
+    <span class="status-label" id="onlineLabel">ONLINE</span>
+    <button id="installBtn">⬇ Install App</button>
+  </div>
+</header>
+
+<!-- CROP MODAL -->
+<div class="modal-overlay" id="cropModal">
+  <div class="modal-box">
+    <div class="modal-hd">
+      <span class="modal-hd-title">✂️ Crop Image</span>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="ratio-row">
+      <button class="ratio-btn active" data-ratio="free">Free</button>
+      <button class="ratio-btn" data-ratio="1">1∶1</button>
+      <button class="ratio-btn" data-ratio="1.3333">4∶3</button>
+      <button class="ratio-btn" data-ratio="1.7778">16∶9</button>
+      <button class="ratio-btn" data-ratio="0.5625">9∶16</button>
+      <button class="ratio-btn" data-ratio="1.5">3∶2</button>
+      <button class="ratio-btn" data-ratio="0.7071">A4</button>
+      <button class="ratio-btn" data-ratio="2">2∶1</button>
+      <button class="ratio-btn" data-ratio="0.5">1∶2</button>
+    </div>
+    <div class="crop-stage">
+      <img id="imageToCrop" src="" alt=""/>
+    </div>
+    <div class="crop-info">
+      Selection: <strong id="cropW">—</strong> × <strong id="cropH">—</strong> px
+    </div>
+    <div class="crop-bar">
+      <div class="crop-tools">
+        <button class="btn btn-dark" id="rotL">↺ −90°</button>
+        <button class="btn btn-dark" id="rotR">↻ +90°</button>
+        <button class="btn btn-dark" id="flipH">⇄ Flip H</button>
+        <button class="btn btn-dark" id="flipV">⇅ Flip V</button>
+        <button class="btn btn-dark" id="resetCrop">⟳ Reset</button>
+      </div>
+      <button class="btn btn-accent" id="saveCrop">✂️ Apply Crop</button>
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<main class="app">
+
+  <!-- Install guide (shows when installable) -->
+  <div class="install-panel" id="installPanel">
+    <h3>📲 Install CropKit as an App</h3>
+    <div class="install-steps">
+      <strong>Windows/Mac Chrome:</strong> Click the <strong>⬇ Install App</strong> button above → Confirm install<br/>
+      <strong>iPhone/iPad Safari:</strong> Tap Share button → <strong>"Add to Home Screen"</strong><br/>
+      <strong>Android Chrome:</strong> Tap Menu (⋮) → <strong>"Add to Home screen"</strong><br/>
+      Once installed, CropKit opens like a native app — no browser needed!
+    </div>
+  </div>
+
+  <!-- Hero -->
+  <div class="welcome">
+    <div>
+      <h1>Image <span>Cropper</span> &amp; Compressor</h1>
+      <p>100% in your browser. No uploads, no server, no account. Fully works offline after first load.</p>
+      <div class="feat-pills">
+        <span class="pill">✓ Works Offline</span>
+        <span class="pill">✓ No Upload</span>
+        <span class="pill">✓ Free Forever</span>
+        <span class="pill">✓ Windows &amp; Mac</span>
+        <span class="pill">✓ Mobile Ready</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- STEP 1 -->
+  <div class="card">
+    <div class="card-head"><div class="step-num">1</div> Upload Image</div>
+    <div class="drop-zone" id="dropZone">
+      <span class="drop-icon">🖼️</span>
+      <h3>Drop your image here</h3>
+      <p>JPG · PNG · WebP · GIF · BMP — up to 20 MB</p>
+      <span class="btn-ghost-accent">Browse Files</span>
+      <input type="file" id="imageInput" accept="image/*"/>
+    </div>
+  </div>
+
+  <!-- STEP 2 -->
+  <div class="card hidden" id="previewCard">
+    <div class="card-head"><div class="step-num">2</div> Cropped Result</div>
+    <div class="preview-stage">
+      <img id="preview" src="" alt="Cropped preview"/>
+      <div class="preview-meta">
+        Size: <strong id="origSize">—</strong> &nbsp;·&nbsp;
+        Dimensions: <strong id="previewDims">—</strong>
+      </div>
+    </div>
+    <div class="preview-actions">
+      <a class="btn btn-accent" id="downloadBtn" download="cropped.png" style="display:none">⬇ Download</a>
+      <button class="btn btn-dark" id="cropAgainBtn">✂️ Crop Again</button>
+      <button class="btn btn-dark" id="newImageBtn">🖼️ New Image</button>
+    </div>
+  </div>
+
+  <!-- STEP 3 -->
+  <div class="card hidden" id="compressCard">
+    <div class="card-head">
+      <div class="step-num">3</div> Compress
+      <span style="font-size:0.75rem;color:var(--muted);font-weight:400;margin-left:4px">(optional)</span>
+    </div>
+
+    <div class="row-label">Output Format</div>
+    <div class="format-row">
+      <button class="fmt-btn active" data-fmt="image/webp">WebP</button>
+      <button class="fmt-btn" data-fmt="image/jpeg">JPEG</button>
+      <button class="fmt-btn" data-fmt="image/png">PNG</button>
+    </div>
+
+    <div class="quality-row">
+      <label>Quality</label>
+      <input type="range" id="qualSlider" min="10" max="100" value="82"/>
+      <span class="q-val" id="qualVal">82%</span>
+    </div>
+
+    <button class="btn btn-dark" id="compressBtn">🗜 Compress Now</button>
+
+    <div id="compressedBlock" style="display:none">
+      <div class="result-grid">
+        <div class="result-box">
+          <div class="r-label">Original</div>
+          <img id="origSmall" src="" alt="Original"/>
+          <div class="r-size" id="origSmallSize">—</div>
+        </div>
+        <div class="result-box">
+          <div class="r-label">Compressed</div>
+          <img id="compPreview" src="" alt="Compressed"/>
+          <div class="r-size" id="compSize">—</div>
+          <div class="r-delta" id="compDelta"></div>
+        </div>
+      </div>
+      <div style="margin-top:1rem;display:flex;gap:9px;flex-wrap:wrap">
+        <a class="btn btn-green" id="dlComp" download="compressed.webp">⬇ Download Compressed</a>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script src="./cropper.min.js"></script>
+<script>
+// ── SERVICE WORKER ──
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js')
+      .then(r => console.log('[CropKit] SW registered:', r.scope))
+      .catch(e => console.warn('[CropKit] SW failed:', e));
+  });
+}
+
+// ── ONLINE/OFFLINE STATUS ──
+const onlineLabel = document.getElementById('onlineLabel');
+const statusDot = document.querySelector('.status-dot');
+function updateOnlineStatus() {
+  if (navigator.onLine) {
+    onlineLabel.textContent = 'ONLINE';
+    statusDot.style.background = 'var(--green)';
+    statusDot.style.boxShadow = '0 0 6px rgba(34,197,94,0.6)';
+  } else {
+    onlineLabel.textContent = 'OFFLINE';
+    statusDot.style.background = 'var(--accent)';
+    statusDot.style.boxShadow = '0 0 6px rgba(240,165,0,0.6)';
+    toast('Working offline — all features still available!', '');
+  }
+}
+window.addEventListener('online', updateOnlineStatus);
+window.addEventListener('offline', updateOnlineStatus);
+updateOnlineStatus();
+
+// ── PWA INSTALL ──
+let deferredPrompt = null;
+const installBtn = document.getElementById('installBtn');
+const installPanel = document.getElementById('installPanel');
+
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  installBtn.style.display = 'block';
+  installPanel.classList.add('show');
+});
+
+installBtn.addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    toast('CropKit installed! Find it in your apps.', 'success');
+    installBtn.style.display = 'none';
+    installPanel.classList.remove('show');
+  }
+  deferredPrompt = null;
+});
+
+window.addEventListener('appinstalled', () => {
+  toast('CropKit is now installed!', 'success');
+  installBtn.style.display = 'none';
+});
+
+// ── STATE ──
+let cropper = null;
+let croppedDataUrl = null;
+let croppedSize = 0;
+let sx = 1, sy = 1;
+let currentFmt = 'image/webp';
+
+// ── ELEMENTS ──
+const imageInput = document.getElementById('imageInput');
+const dropZone = document.getElementById('dropZone');
+const previewCard = document.getElementById('previewCard');
+const compressCard = document.getElementById('compressCard');
+const preview = document.getElementById('preview');
+const downloadBtn = document.getElementById('downloadBtn');
+const origSizeEl = document.getElementById('origSize');
+const previewDimsEl = document.getElementById('previewDims');
+const qualSlider = document.getElementById('qualSlider');
+const qualVal = document.getElementById('qualVal');
+const compressBtn = document.getElementById('compressBtn');
+const compressedBlock = document.getElementById('compressedBlock');
+const compPreview = document.getElementById('compPreview');
+const compSize = document.getElementById('compSize');
+const compDelta = document.getElementById('compDelta');
+const dlComp = document.getElementById('dlComp');
+const imageToCrop = document.getElementById('imageToCrop');
+const cropModal = document.getElementById('cropModal');
+const cropWEl = document.getElementById('cropW');
+const cropHEl = document.getElementById('cropH');
+const ratioButtons = document.querySelectorAll('.ratio-btn');
+const fmtButtons = document.querySelectorAll('.fmt-btn');
+
+// ── UTILS ──
+function show(el) { el.classList.remove('hidden'); el.classList.add('visible'); }
+function hide(el) { el.classList.add('hidden'); el.classList.remove('visible'); }
+function fmtSize(b) {
+  if (!b) return '0 B';
+  const k = 1024, s = ['B','KB','MB','GB'];
+  const i = Math.floor(Math.log(b) / Math.log(k));
+  return parseFloat((b / Math.pow(k,i)).toFixed(2)) + ' ' + s[i];
+}
+function toast(msg, type='') {
+  const wrap = document.getElementById('toastWrap');
+  const t = document.createElement('div');
+  t.className = 'toast-msg ' + type;
+  t.textContent = msg;
+  wrap.appendChild(t);
+  setTimeout(() => {
+    t.style.animation = 'toastOut 0.3s ease forwards';
+    setTimeout(() => t.remove(), 300);
+  }, 3000);
+}
+
+// ── QUALITY ──
+qualSlider.addEventListener('input', () => { qualVal.textContent = qualSlider.value + '%'; });
+
+// ── FORMAT ──
+fmtButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    fmtButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    currentFmt = btn.dataset.fmt;
+    const ext = currentFmt === 'image/webp' ? 'webp' : currentFmt === 'image/jpeg' ? 'jpg' : 'png';
+    dlComp.download = 'compressed.' + ext;
+  });
+});
+
+// ── FILE HANDLING ──
+function handleFile(file) {
+  if (!file || !file.type.startsWith('image/')) { toast('Please select a valid image.', 'error'); return; }
+  if (file.size > 20 * 1024 * 1024) { toast('File too large — max 20 MB.', 'error'); return; }
+  const reader = new FileReader();
+  reader.onload = e => {
+    imageToCrop.src = e.target.result;
+    sx = 1; sy = 1;
+    openModal();
+  };
+  reader.readAsDataURL(file);
+}
+imageInput.addEventListener('change', e => handleFile(e.target.files[0]));
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+  e.preventDefault(); dropZone.classList.remove('dragover');
+  if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+// ── NEW IMAGE ──
+document.getElementById('newImageBtn').addEventListener('click', () => {
+  imageInput.value = '';
+  imageInput.click();
+});
+document.getElementById('cropAgainBtn').addEventListener('click', () => {
+  if (preview.src) { imageToCrop.src = preview.src; sx = 1; sy = 1; openModal(); }
+});
+
+// ── MODAL ──
+function openModal() {
+  cropModal.classList.add('open');
+  setTimeout(() => {
+    if (cropper) cropper.destroy();
+    cropper = new Cropper(imageToCrop, {
+      viewMode: 2, dragMode: 'move',
+      autoCropArea: 1, responsive: true,
+      background: true, zoomOnWheel: true,
+      aspectRatio: NaN, checkCrossOrigin: false,
+      ready() {
+        const d = this.cropper.getData();
+        cropWEl.textContent = Math.round(d.width);
+        cropHEl.textContent = Math.round(d.height);
+        ratioButtons.forEach(b => b.classList.remove('active'));
+        document.querySelector('.ratio-btn[data-ratio="free"]').classList.add('active');
+      },
+      crop(e) {
+        cropWEl.textContent = Math.round(e.detail.width);
+        cropHEl.textContent = Math.round(e.detail.height);
+      }
+    });
+  }, 50);
+}
+function closeModal() {
+  cropModal.classList.remove('open');
+  if (cropper) { cropper.destroy(); cropper = null; }
+}
+document.getElementById('modalClose').addEventListener('click', closeModal);
+cropModal.addEventListener('click', e => { if (e.target === cropModal) closeModal(); });
+
+// ── RATIO ──
+ratioButtons.forEach(btn => {
+  btn.addEventListener('click', () => {
+    ratioButtons.forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    if (!cropper) return;
+    const r = btn.dataset.ratio;
+    cropper.setAspectRatio(r === 'free' ? NaN : parseFloat(r));
+  });
+});
+
+// ── TOOLS ──
+document.getElementById('rotL').addEventListener('click', () => cropper && cropper.rotate(-90));
+document.getElementById('rotR').addEventListener('click', () => cropper && cropper.rotate(90));
+document.getElementById('flipH').addEventListener('click', () => { if (!cropper) return; sx *= -1; cropper.scaleX(sx); });
+document.getElementById('flipV').addEventListener('click', () => { if (!cropper) return; sy *= -1; cropper.scaleY(sy); });
+document.getElementById('resetCrop').addEventListener('click', () => { if (!cropper) return; sx = 1; sy = 1; cropper.reset(); });
+
+// ── APPLY CROP ──
+document.getElementById('saveCrop').addEventListener('click', () => {
+  if (!cropper) return;
+  const d = cropper.getData();
+  const canvas = cropper.getCroppedCanvas({
+    width: Math.round(d.width),
+    height: Math.round(d.height),
+    imageSmoothingEnabled: true,
+    imageSmoothingQuality: 'high'
+  });
+  croppedDataUrl = canvas.toDataURL('image/png');
+  croppedSize = Math.round((croppedDataUrl.length * 3) / 4);
+
+  preview.src = croppedDataUrl;
+  downloadBtn.href = croppedDataUrl;
+  downloadBtn.style.display = 'inline-flex';
+  origSizeEl.textContent = fmtSize(croppedSize);
+  previewDimsEl.textContent = canvas.width + ' × ' + canvas.height + ' px';
+  document.getElementById('origSmall').src = croppedDataUrl;
+  document.getElementById('origSmallSize').textContent = fmtSize(croppedSize);
+  compressedBlock.style.display = 'none';
+
+  show(previewCard);
+  show(compressCard);
+  closeModal();
+  toast('Cropped successfully!', 'success');
+  previewCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+});
+
+// ── COMPRESS ──
+compressBtn.addEventListener('click', () => {
+  if (!croppedDataUrl) { toast('Crop an image first.', 'error'); return; }
+  compressBtn.disabled = true;
+  compressBtn.textContent = '⏳ Compressing…';
+
+  const quality = parseInt(qualSlider.value) / 100;
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas');
+    c.width = img.width; c.height = img.height;
+    c.getContext('2d').drawImage(img, 0, 0);
+    c.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      compPreview.src = url;
+      compSize.textContent = fmtSize(blob.size);
+      const pct = Math.round(((croppedSize - blob.size) / croppedSize) * 100);
+      compDelta.textContent = pct > 0 ? '↓ ' + pct + '% smaller' : 'No size change';
+      dlComp.href = url;
+      compressedBlock.style.display = 'block';
+      compressBtn.disabled = false;
+      compressBtn.textContent = '🗜 Compress Now';
+      toast('Done!', 'success');
+      compressedBlock.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }, currentFmt, currentFmt === 'image/png' ? undefined : quality);
+  };
+  img.src = croppedDataUrl;
+});
+</script>
+</body>
+</html>
